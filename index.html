@@ -295,7 +295,7 @@ function setMore(){
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{toast('Not saved on this device')}}};
 const opt=store.get('lsi-opt',{theme:'',size:16,sound:true});
 const ACCENTS=[{id:'rose',name:'Rose',g1:'#d61f68',g2:'#ff7a59'},{id:'ocean',name:'Ocean',g1:'#0b74c4',g2:'#16b2c4'},{id:'grove',name:'Grove',g1:'#178a57',g2:'#74c246'},{id:'sunset',name:'Sunset',g1:'#d9531e',g2:'#f2a220'}];
-let welcomed=store.get('lsi-welcomed',false),installEvt=null,undoS=[],redoS=[],recBusy=false,histHold=false,backStack=[],lastRoute=route(),backNow=false;
+let welcomed=store.get('lsi-welcomed',false),installEvt=null,undoS=[],redoS=[],recBusy=false,histHold=false,lastSnap=null,backStack=[],lastRoute=route(),backNow=false;
 const standalone=!!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function look(){const r=document.documentElement;if(opt.theme)r.dataset.theme=opt.theme;else delete r.dataset.theme;r.dataset.accent=ACCENTS.some(a=>a.id==opt.accent)?opt.accent:'rose';r.style.fontSize=opt.size+'px'}
@@ -313,9 +313,9 @@ function save(col,obj,del){
   chain[p]=(chain[p]||Promise.resolve()).then(()=>del?db.doc(p).delete():db.doc(p).set(data)).then(()=>{cloudErr=''}).catch(e=>{cloudErr=e.code||e.message||'error';toast('Not saved: '+cloudErr)}).finally(()=>{pend[p]--;if(route()=='options')refresh()});
 }
 function snapData(){return JSON.stringify({S,M,K})}
-function recordHist(){
+function recordHist(pre){
   if(recBusy||histHold)return;
-  undoS.push(snapData());if(undoS.length>50)undoS.shift();redoS=[];recBusy=true;setTimeout(()=>{recBusy=false},0);
+  undoS.push((pre||lastSnap===null)?snapData():lastSnap);if(undoS.length>50)undoS.shift();redoS=[];recBusy=true;setTimeout(()=>{recBusy=false;lastSnap=snapData()},0);
   updateUndo();
 }
 function updateUndo(){const u=$('#undoBtn'),r=$('#redoBtn');if(u)u.disabled=!undoS.length;if(r)r.disabled=!redoS.length}
@@ -324,7 +324,7 @@ function applyData(d){
   S=Array.isArray(d.S)?d.S:[];M=Array.isArray(d.M)?d.M:[];K=Array.isArray(d.K)?d.K:[];
   histHold=true;store.set('lsi-data',{S,M,K});
   if(db){const cur={sessions:S,miners:M,stock:K};['sessions','miners','stock'].forEach(col=>{old[col].forEach(x=>{if(!cur[col].some(y=>y.id==x.id))save(col,{id:x.id},true)});cur[col].forEach(x=>save(col,x))})}
-  histHold=false;closeBatch();editI=null;editS=null;
+  histHold=false;lastSnap=snapData();closeBatch();editI=null;editS=null;
   if(route()=='invoice'&&!S.find(x=>x.id==sel)){location.hash='invoices';return}
   render();updateUndo();
 }
@@ -561,14 +561,14 @@ function exportCSV(){
   else{download('live-selling-invoices.csv',csv,'text/csv');toast('Export saved')}
 }
 async function restore(f){try{const d=JSON.parse(await f.text());if(!Array.isArray(d.S))throw 0;
-  recordHist();
+  recordHist(true);
   const mix=(a,b=[])=>[...new Map([...a,...b].map(x=>[x.id,x])).values()];
   S=mix(S,d.S);M=mix(M,d.M);K=mix(K,d.K);store.set('lsi-data',{S,M,K});
   if(db){(d.M||[]).forEach(m=>save('miners',m));(d.S||[]).forEach(s=>save('sessions',s));(d.K||[]).forEach(k=>save('stock',k))}
   toast('Backup restored')}catch{toast('Not a backup file')}}
 function loadSample(){
   const d=JSON.parse(JSON.stringify(SAMPLE)),old={sessions:S.map(x=>x.id),miners:M.map(x=>x.id),stock:K.map(x=>x.id)};
-  recordHist();
+  recordHist(true);
   S=d.S;M=d.M;K=d.K;
   if(db){
     old.sessions.forEach(id=>{if(!S.some(x=>x.id==id))save('sessions',{id},true)});
@@ -732,7 +732,7 @@ async function doSignOut(){
 }
 function stopCloud(){
   if(cloud){if(cloud.timer)clearTimeout(cloud.timer);(cloud.unsubs||[]).forEach(u=>{try{u()}catch(e){}});cloud.unsubs=[]}
-  db=null;ready=false;cloudErr='';undoS=[];redoS=[];updateUndo();
+  db=null;ready=false;cloudErr='';undoS=[];redoS=[];lastSnap=null;updateUndo();
 }
 function maybeMigrate(){
   if(migrateDone)return;
@@ -743,7 +743,7 @@ function maybeMigrate(){
   const ls=Array.isArray(loc.S)?loc.S:[],lm=Array.isArray(loc.M)?loc.M:[],lk=Array.isArray(loc.K)?loc.K:[];
   if(!ls.length&&!lm.length&&!lk.length)return;
   if(S.length||M.length||K.length)return;
-  histHold=true;lm.forEach(m=>save('miners',m));ls.forEach(s=>save('sessions',s));lk.forEach(k=>save('stock',k));histHold=false;
+  histHold=true;lm.forEach(m=>save('miners',m));ls.forEach(s=>save('sessions',s));lk.forEach(k=>save('stock',k));histHold=false;lastSnap=snapData();
   refresh();toast('Data from this phone uploaded');
 }
 function paintWelcome(){
@@ -792,7 +792,7 @@ function startCloud(){
     const list=q.docs.map(d=>pend[col+'/'+d.id]?old.find(x=>x.id==d.id):{...JSON.parse(JSON.stringify(d.data())),id:d.id}).filter(Boolean);
     old.forEach(x=>{if(pend[col+'/'+x.id]&&!list.some(y=>y.id==x.id))list.push(x)});
     if(col=='sessions')S=list;else if(col=='miners')M=list;else K=list;
-    store.set('lsi-data',{S,M,K});
+    store.set('lsi-data',{S,M,K});lastSnap=snapData();
     got[col]=true;
     if(!q.metadata.fromCache)serverGot[col]=true;
     if(got.sessions&&got.miners&&got.stock){
@@ -815,7 +815,7 @@ async function boot(){
   look();
   addEventListener('online',()=>{if(route()=='options')refresh()});
   addEventListener('offline',()=>{if(route()=='options')refresh()});
-  if(!fbOn){db=null;({S,M,K=[]}=store.get('lsi-data',{S:[],M:[]}));ready=true;return render()}
+  if(!fbOn){db=null;({S,M,K=[]}=store.get('lsi-data',{S:[],M:[]}));lastSnap=snapData();ready=true;return render()}
   try{
     const base='https://www.gstatic.com/firebasejs/11.6.0/';
     const [appMod,authMod,fsMod]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
@@ -831,7 +831,7 @@ async function boot(){
     });
   }catch(e){
     console.warn('Cloud load failed',e);
-    cloud=null;db=null;({S,M,K=[]}=store.get('lsi-data',{S:[],M:[]}));ready=true;render();toast('Cloud offline. Using this phone only.');
+    cloud=null;db=null;({S,M,K=[]}=store.get('lsi-data',{S:[],M:[]}));lastSnap=snapData();ready=true;render();toast('Cloud offline. Using this phone only.');
   }
 }
 boot();
