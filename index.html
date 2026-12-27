@@ -90,6 +90,10 @@ main.session>h1{grid-column:1/-1;grid-row:1}main.session>.sess-top{grid-column:1
 #ov .sheet{background:var(--bg);width:100%;max-width:36rem;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom,0px));border:1px solid var(--line)}
 #ov h2{font-size:1.3rem;margin:.25rem 0}
 @media(min-width:820px){#ov{align-items:center;padding:1rem}#ov .sheet{border-radius:12px}}
+#ov.center{align-items:center;padding:1rem}
+#ov.center .sheet{border-radius:16px;max-width:26rem;padding-bottom:1rem}
+.bill-total{display:flex;align-items:center;justify-content:space-between;margin-top:.2rem;padding:.55rem 0 .15rem;border-top:1px solid var(--line)}.bill-total b{font-size:1.15rem}
+.bill-acts{display:flex;gap:.5rem;margin-top:.75rem}.bill-acts .go,.bill-acts .btn-soft{flex:1;min-height:2.8rem}
 .pk{min-width:5.2rem}
 .gatebox{max-width:22rem;margin:14vh auto 0;display:flex;flex-direction:column;gap:.7rem;text-align:center}
 .gatebox img{width:84px;height:84px;border-radius:20px;margin:0 auto}
@@ -177,9 +181,11 @@ main{padding:.25rem .75rem 5.5rem}
 .badge.unpacked{background:var(--unpacked-bg);color:var(--unpacked);border-color:var(--unpacked-line)}
 .badge.packed{background:var(--packed-bg);color:var(--packed);border-color:var(--packed-line)}
 .badge.delivered{background:var(--delivered-bg);color:var(--delivered);border-color:var(--delivered-line)}
-.irow.st-unpacked{border-left:3px solid var(--unpacked);padding-left:.6rem;background:linear-gradient(90deg,var(--unpacked-bg),transparent 72%)}
-.irow.st-packed{border-left:3px solid var(--packed);padding-left:.6rem;background:linear-gradient(90deg,var(--packed-bg),transparent 72%)}
-.irow.st-delivered{border-left:3px solid var(--delivered);padding-left:.6rem;background:linear-gradient(90deg,var(--delivered-bg),transparent 72%)}
+.rowlist{display:flex;flex-direction:column;gap:.4rem;margin:.4rem 0}
+.irow{display:block;padding:.5rem .65rem;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.irow.st-unpacked{border-color:var(--unpacked)}
+.irow.st-packed{border-color:var(--packed)}
+.irow.st-delivered{border-color:var(--delivered)}
 .box.st-unpacked{border-color:var(--unpacked-line);background:linear-gradient(180deg,var(--unpacked-bg),var(--card) 45%)}
 .box.st-packed{border-color:var(--packed-line);background:linear-gradient(180deg,var(--packed-bg),var(--card) 45%)}
 .box.st-delivered{border-color:var(--delivered-line);background:linear-gradient(180deg,var(--delivered-bg),var(--card) 45%)}
@@ -191,7 +197,7 @@ main{padding:.25rem .75rem 5.5rem}
 .act-undeliver{background:var(--unpacked-bg);border:1px solid var(--unpacked-line);color:var(--unpacked);font-weight:700;border-radius:999px}
 .act-undo{background:var(--surface-2);border:1px solid var(--line);color:var(--dim);font-weight:700;border-radius:999px}
 .bill-row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;padding:.5rem 0}.bill-btns{display:flex;gap:.35rem;flex-wrap:wrap;margin-left:auto}
-.card.batch{position:relative;text-align:left;margin:.5rem 0;padding:.75rem .85rem;border:1px solid var(--packed-line);border-left:5px solid var(--packed);border-radius:16px;background:linear-gradient(120deg,var(--packed-bg),var(--card) 74%);box-shadow:var(--shadow)}
+.card.batch{position:relative;text-align:left;margin:.5rem 0;padding:.75rem .85rem;border:1px solid var(--packed);border-radius:16px;background:var(--card);box-shadow:var(--shadow)}
 .batch-top{display:flex;align-items:center;gap:.5rem}.batch-top b{color:var(--packed);font-size:1.02rem}.batch-top>.ic{color:var(--packed)}
 .batch-ic{display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;border-radius:10px;background:var(--packed-bg);color:var(--packed);border:1px solid var(--packed-line);flex:none}.batch-ic .ic{width:16px;height:16px}
 .card.batch small{display:block;margin:.3rem 0 .2rem;color:var(--dim)}
@@ -200,10 +206,10 @@ main{padding:.25rem .75rem 5.5rem}
 .chips button .ic{width:15px;height:15px}
 .chips .on{background:linear-gradient(135deg,var(--g1),var(--g2));border-color:transparent;color:#fff;box-shadow:0 6px 14px -8px rgba(0,0,0,.45)}
 .sm{display:inline-flex;align-items:center;gap:.25rem;border-radius:999px;padding:.25rem .65rem;font-size:.8rem;min-height:2.2rem}
-.card.inv{position:relative;text-align:left;margin:.55rem 0;padding:.8rem .9rem .75rem;border:1px solid var(--line);border-left:5px solid var(--hot);border-radius:16px;background:var(--card);box-shadow:var(--shadow)}
-.card.inv.s-unpacked{border-left-color:var(--unpacked);background:linear-gradient(100deg,var(--unpacked-bg),var(--card) 58%)}
-.card.inv.s-packed{border-left-color:var(--packed);background:linear-gradient(100deg,var(--packed-bg),var(--card) 58%)}
-.card.inv.s-delivered{border-left-color:var(--delivered);background:linear-gradient(100deg,var(--delivered-bg),var(--card) 58%)}
+.card.inv{position:relative;text-align:left;margin:.55rem 0;padding:.8rem .9rem .75rem;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--shadow)}
+.card.inv.s-unpacked{border-color:var(--unpacked)}
+.card.inv.s-packed{border-color:var(--packed)}
+.card.inv.s-delivered{border-color:var(--delivered)}
 .inv-top{display:flex;align-items:center;gap:.4rem;font-weight:700}.inv-top b{font-weight:700}.inv-top>.ic{color:var(--dim);width:17px;height:17px}
 .card.inv>small{display:block;margin-top:.15rem}
 .inv-total{display:block;font-size:1.02rem;font-weight:700}
@@ -267,7 +273,11 @@ byNew=(a,b)=>b.start-a.start,
 route=()=>location.hash.slice(1)||'home';
 const off=new Set();let K=[],q='',S=[],M=[],db=null,ready=false,sel=null,editS=null,editI=null,month=new Date(),ifrom='',ito='',iq='',ac=-1,ctx,moreOpen=false,stateFilter='unpacked',showN=30,invMode='all',invOld=false,invShow=15;
 const opened=new Set(),chain={},pend={};
-const FB=window.FIREBASE_CONFIG||{},fbOn=!!(FB.apiKey&&FB.projectId&&FB.appId);
+const FB=window.FIREBASE_CONFIG||{},
+loopHost=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||location.protocol=='file:',
+nativeApp=!!(window.Native||window.webkit?.messageHandlers),
+testMode=!!(FB.apiKey&&FB.projectId&&FB.appId&&loopHost&&!nativeApp),
+fbOn=!!(FB.apiKey&&FB.projectId&&FB.appId)&&!testMode;
 let cloud=null,authChecked=false,authUser=null,gateMsg='',cloudErr='',localKeep=null,migrateDone=false,serverGot={};
 const NAVT={home:'Home',session:'Session',audit:'Audit',invoices:'Invoices',miners:'Miners',stock:'Stock',options:'Settings'};
 const ico={
@@ -367,7 +377,7 @@ invoices(){return `<div class="sec">Search and filter</div><div class="box form 
 invoice(){
   const s=S.find(x=>x.id==sel);
   if(!s)return V.invoices();
-  const part=st=>s.items.filter(i=>auditState(i)===st),sec=(title,items,st)=>items.length?`<div class="sec sec-${st}">${title} (${items.length})</div><div class="box st-${st}">`+items.slice().sort((x,y)=>(miner(x.m).nick||'').localeCompare(miner(y.m).nick||'')||String(x.code).localeCompare(String(y.code))).map(i=>invItemRow(i)).join('')+`</div>`:'';
+  const part=st=>s.items.filter(i=>auditState(i)===st),sec=(title,items,st)=>items.length?`<div class="sec sec-${st}">${title} (${items.length})</div><div class="rowlist">`+items.slice().sort((x,y)=>(miner(x.m).nick||'').localeCompare(miner(y.m).nick||'')||String(x.code).localeCompare(String(y.code))).map(i=>invItemRow(i)).join('')+`</div>`:'';
   return `<div class="inv-title"><h2>${when(s)}</h2></div>${invBadges(invStats(s))}${stats(s.items)}`+sec('Not packed',part('unpacked'),'unpacked')+sec('Packed, not delivered',part('packed'),'packed')+sec('Delivered',part('delivered'),'delivered')+`<div class="row inv-actions"><button class="go" data-act="audit">${ic('audit')} Audit</button><button class="btn-soft" data-act="reopen">${ic('edit')} Edit</button><button class="btn-danger" data-act="drop">${ic('trash')} Delete</button></div>`;
 },
 miners(){
@@ -382,7 +392,8 @@ options(){
   const note=cloud?'Synced to Firebase and kept on this phone.':'Saved on this phone only';
   const themeBtns=ACCENTS.map(a=>`<button class="swatch ${cur===a.id?'on':''}" data-act="accent" data-id="${a.id}" aria-pressed="${cur===a.id}"><span class="swatch-dot" style="background:linear-gradient(135deg,${a.g1},${a.g2})"></span><small>${a.name}</small></button>`).join('');
   const inst=standalone?`<div class="installed">${ic('checkCircle')} <span>Added to Home screen</span></div>`:`<button class="wide btn-install" data-act="install">${ic('download')} Add to Home screen</button><small>${isIOS?'On iPhone: tap Share, then Add to Home Screen in Safari.':'Install this web app for a full-screen icon on your phone.'}</small>`;
-  return acct
+  const testNote=testMode?`<div class="sec">Test mode</div><div class="box form stack"><small>You opened this file on a computer. Login is off and data stays in this browser. The live site and the apps still use Firebase login.</small></div>`:'';
+  return testNote+acct
    +`<div class="sec">Appearance</div><div class="box form stack"><small class="field-label">Color theme</small><div class="theme-grid">${themeBtns}</div><div class="appearance-row"><button class="btn-soft" data-act="theme">${ic(dark?'sun':'moon')} ${dark?'Light mode':'Dark mode'}</button><button class="btn-soft" data-act="sound">${ic(opt.sound?'volume':'mute')} Sound ${opt.sound?'on':'off'}</button></div><label class="slider"><span>${ic('text')} Text size</span><input type="range" id="size" min="14" max="22" value="${opt.size}"></label></div>`
    +`<div class="sec">Install app</div><div class="box form stack">${inst}</div>`
    +`<div class="sec">Backup and restore</div><div class="box form stack"><button class="wide btn-soft" data-act="backup">${ic('download')} Back up data</button><label class="file-btn">${ic('upload')} Restore backup<input type="file" id="restore"></label><small>${note}</small></div>`
@@ -473,7 +484,7 @@ function openBatch(k){
   $('#ov').hidden=false;document.body.style.overflow='hidden';
   const c=$('#ov button[data-act="ovclose"]');if(c)c.focus();
 }
-function closeBatch(){const o=$('#ov');if(!o||o.hidden)return;o.hidden=true;o.innerHTML='';document.body.style.overflow=''}
+function closeBatch(){const o=$('#ov');if(!o||o.hidden)return;o.hidden=true;o.innerHTML='';o.className='';document.body.style.overflow=''}
 function deliverBatch(k){
   let n=0;
   S.forEach(s=>{const l=s.items.filter(i=>i.packed&&isOpen(i)&&batchKey(s,i)==k);if(l.length){l.forEach(i=>{i.d=Date.now();delete i.b});n+=pcs(l);save('sessions',s)}});
@@ -490,7 +501,7 @@ function paintAudit(){
   const bg=batchGroups();
   $('#batches').innerHTML=bg.length?`<div class="sec sec-packed">Packed to deliver</div>`+bg.map(({k,items})=>{const ms=groups(items),names=esc(ms.map(([m])=>miner(m).nick).sort((x,y)=>x.localeCompare(y)).join(', '));return `<button class="card batch" data-act="batch" data-id="${k}"><span class="batch-top"><span class="batch-ic">${ic('truck')}</span><b class="grow">${batchLabel(k)}</b>${ic('right')}</span><small>${pcl(pcs(items))} · ${ms.length} miner${ms.length>1?'s':''}: ${names}</small><b class="batch-total">${peso(sum(items))}</b></button>`}).join(''):'';
   const pm=groups(pk.map(x=>x.i));
-  $('#bills').innerHTML=pm.length?`<div class="sec sec-packed">Bills for packed items</div><div class="box st-packed">`+pm.sort((a,b)=>sum(b[1])-sum(a[1])).map(([m,a])=>`<div class="it bill-row"><span class="grow"><b>${esc(miner(m).nick)}</b><br><small>${a.length} item${a.length>1?'s':''} packed · ${peso(sum(a))}</small></span><div class="bill-btns"><button class="act-pack" data-act="bill" data-id="${m}">${ic('copy')} Copy bill</button><button class="act-delivered" data-act="sent" data-id="${m}">${ic('check')} Delivered</button></div></div>`).join('')+`</div>`:'';
+  $('#bills').innerHTML=pm.length?`<div class="sec sec-packed">Bills for packed items</div><div class="box st-packed">`+pm.sort((a,b)=>sum(b[1])-sum(a[1])).map(([m,a])=>`<div class="it bill-row"><span class="grow"><b>${esc(miner(m).nick)}</b><br><small>${a.length} item${a.length>1?'s':''} packed · ${peso(sum(a))}</small></span><div class="bill-btns"><button class="act-pack" data-act="bill" data-id="${m}">${ic('text')} Show bill</button><button class="act-delivered" data-act="sent" data-id="${m}">${ic('check')} Deliver</button></div></div>`).join('')+`</div>`:'';
   const terms=q.replace(/[₱,]/g,'').split(' ').filter(Boolean);
   let list=all;
   if(stateFilter)list=list.filter(x=>x.st===stateFilter);
@@ -501,12 +512,12 @@ function paintAudit(){
     const n=miner(i.m),age=st==='unpacked'?itemAge(s.start):'';
     const note=st==='unpacked'?(age?' · '+age:''):st==='packed'?' · packed '+day(i.p||s.start):' · delivered '+day(i.d||i.b||s.start);
     const acts=st==='delivered'?`<button class='act-undeliver' data-act='undeliver' data-s='${s.id}' data-id='${i.id}'>${ic('undo')}<span>Undeliver</span></button>`
-      :st==='packed'?`<button class='act-undo' data-act='pack' data-s='${s.id}' data-id='${i.id}'>${ic('undo')}<span>Undo</span></button><button class='act-delivered' data-act='deliver' data-s='${s.id}' data-id='${i.id}'>${ic('check')}<span>Delivered</span></button>`
+      :st==='packed'?`<button class='act-undo' data-act='pack' data-s='${s.id}' data-id='${i.id}'>${ic('undo')}<span>Undo</span></button><button class='act-delivered' data-act='deliver' data-s='${s.id}' data-id='${i.id}'>${ic('check')}<span>Deliver</span></button>`
       :`<button class='act-pack' data-act='pack' data-s='${s.id}' data-id='${i.id}'>${ic('pack')}<span>Pack</span></button>`;
     return `<div class="it irow st-${st}"><div class="row"><span class="grow"><b>${esc(i.code)}</b>${qty(i)>1?` <small>×${qty(i)}</small>`:''} <span class="badge ${st}">${st==='unpacked'?'Not packed':st==='packed'?'Packed':'Delivered'}</span><br><small>${esc(n.nick)} · ${day(s.start)}${note}</small></span><b>${line(i).toLocaleString('en-PH',{maximumFractionDigits:2})}</b></div><div class="iract">${acts}</div></div>`;
   }).join('');
   const lab=stateFilter==='unpacked'?'Not packed':stateFilter==='packed'?'Packed':stateFilter==='delivered'?'Delivered':'All items';
-  $('#alist').innerHTML=`<div class="row" style="margin:.25rem 0 .5rem"><small class="grow">Showing: ${lab} · oldest first${terms.length?' · search "'+esc(q)+'"':''}</small>${stateFilter?`<button class="sm" data-act="clearst">${ic('x')} Show all</button>`:''}</div>`+(rows?`<div class="box">${rows}</div>`:'<p>No items.</p>')+(tot>part.length?`<button class="wide btn-soft" data-act="more">${ic('down')} Show more (${tot-part.length} left)</button>`:'');
+  $('#alist').innerHTML=`<div class="row" style="margin:.25rem 0 .5rem"><small class="grow">Showing: ${lab} · oldest first${terms.length?' · search "'+esc(q)+'"':''}</small>${stateFilter?`<button class="sm" data-act="clearst">${ic('x')} Show all</button>`:''}</div>`+(rows?`<div class="rowlist">${rows}</div>`:'<p>No items.</p>')+(tot>part.length?`<button class="wide btn-soft" data-act="more">${ic('down')} Show more (${tot-part.length} left)</button>`:'');
   scrollTo(0,y);
 }
 function invList(){
@@ -536,13 +547,27 @@ function paintInvoices(){
   $('#ilist').innerHTML=html;
   scrollTo(0,y);
 }
-function bill(mid){
+function billData(mid){
   const r=S.filter(s=>!off.has(s.id)).sort((a,b)=>a.start-b.start).map(s=>[s,s.items.filter(i=>i.m==mid&&i.packed&&isOpen(i))]).filter(x=>x[1].length);
-  if(!r.length)return toast('Strike the packed items first');
-  const a=r.flatMap(x=>x[1]),
-  t=`Hi ${miner(mid).nick}! Your packed items:\n${r.map(([s,l])=>day(s.start)+'\n'+l.map(i=>i.code+(qty(i)>1?' x'+qty(i):'')+' - '+peso(line(i))).join('\n')).join('\n')}\nTotal: ${peso(sum(a))}`;
-  send('share',t)
+  return {r,a:r.flatMap(x=>x[1])};
 }
+function billText(mid){
+  const {r,a}=billData(mid);
+  if(!r.length)return '';
+  return `Hi ${miner(mid).nick}! Your packed items:\n${r.map(([s,l])=>day(s.start)+'\n'+l.map(i=>i.code+(qty(i)>1?' x'+qty(i):'')+' - '+peso(line(i))).join('\n')).join('\n')}\nTotal: ${peso(sum(a))}`;
+}
+function openBill(mid){
+  const {r,a}=billData(mid);
+  if(!r.length)return toast('Strike the packed items first');
+  const nick=esc(miner(mid).nick);
+  const body=r.map(([s,l])=>`<div class="bill-group"><small>${day(s.start)}</small>`+l.map(i=>`<div class="it"><span class="grow">${esc(i.code)}${qty(i)>1?` <small>×${qty(i)}</small>`:''}</span><b>${peso(line(i))}</b></div>`).join('')+`</div>`).join('');
+  const o=$('#ov');
+  o.className='center';
+  o.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="Bill for ${nick}"><div class="sheet-head"><span class="round-ic">${ic('text')}</span><h2 class="grow">${nick}</h2><button class="icon-btn" data-act="ovclose" aria-label="Close">${ic('x')}</button></div><div class="box">${body}<div class="bill-total"><span>Total</span><b>${peso(sum(a))}</b></div></div><div class="bill-acts"><button class="go" data-act="billcopy" data-id="${mid}">${ic('copy')} Copy bill</button><button class="btn-soft" data-act="ovclose">Close</button></div></div>`;
+  o.hidden=false;document.body.style.overflow='hidden';
+  const c=o.querySelector('button[data-act="ovclose"]');if(c)c.focus();
+}
+function copyBill(mid){const t=billText(mid);if(!t)return toast('Strike the packed items first');send('share',t)}
 function sent(mid){let n=0;S.filter(s=>!off.has(s.id)).forEach(s=>{const l=s.items.filter(i=>i.m==mid&&i.packed&&!gone(i));if(l.length){l.forEach(i=>{i.d=Date.now();delete i.b});n+=pcs(l);save('sessions',s)}});if(!n)return toast('Strike the packed items first');paintAudit();toast(n+' pcs marked delivered')}
 function download(name,text,type='text/plain'){const u=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function copyText(t){const x=document.createElement('textarea');x.value=t;x.style.position='fixed';x.style.opacity='0';document.body.append(x);x.select();try{document.execCommand('copy')}catch{}x.remove();toast('Copied');if(navigator.clipboard?.writeText)navigator.clipboard.writeText(t).catch(()=>{})}
@@ -626,7 +651,8 @@ document.addEventListener('click',e=>{
   if(act=='backup'){const t=JSON.stringify({S,M,K});if(window.Native?.save||window.webkit?.messageHandlers?.save)send('save',t);else download('live-selling-backup.json',t,'application/json')}
   if(act=='sample'&&sure(el))loadSample();
   if(act=='add')addItem();
-  if(act=='bill')bill(id);
+  if(act=='bill')openBill(id);
+  if(act=='billcopy')copyBill(id);
   if(act=='mdel'&&sure(el)){save('miners',M.find(x=>x.id==id),true);render()}
   if(act=='kadd')addBox();
   if(act=='kdel'&&sure(el)){save('stock',K.find(x=>x.id==id),true);render()}
