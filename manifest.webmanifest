@@ -1,0 +1,14 @@
+{
+  "name": "Live Selling Invoices",
+  "short_name": "Live Selling",
+  "description": "Invoice app for live selling: sessions, packing, miner bills and stock.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f2f8",
+  "theme_color": "#d61f68",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-1024.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any"}
+  ]
+}
