@@ -558,7 +558,7 @@ function billData(mid){
 function billText(mid){
   const {r,a}=billData(mid);
   if(!r.length)return '';
-  return `Hi ${miner(mid).nick}! Your packed items:\n${r.map(([s,l])=>day(s.start)+'\n'+l.map(i=>i.code+(qty(i)>1?' x'+qty(i):'')+' - '+peso(line(i))).join('\n')).join('\n')}\nTotal: ${peso(sum(a))}`;
+  const sep='--------------------';return `${miner(mid).nick}\n${sep}\n${r.map(([s,l])=>day(s.start)+'\n'+l.map(i=>i.code+(qty(i)>1?' x'+qty(i):'')+' - '+peso(line(i))).join('\n')).join('\n'+sep+'\n')}\n${sep}\nTotal: ${peso(sum(a))}`;
 }
 function openBill(mid){
   const {r,a}=billData(mid);
