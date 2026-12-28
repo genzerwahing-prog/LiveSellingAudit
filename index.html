@@ -197,6 +197,7 @@ main{padding:.25rem .75rem 5.5rem}
 .act-undeliver{background:var(--unpacked-bg);border:1px solid var(--unpacked-line);color:var(--unpacked);font-weight:700;border-radius:999px}
 .act-undo{background:var(--surface-2);border:1px solid var(--line);color:var(--dim);font-weight:700;border-radius:999px}
 .miner-name{font-size:1.12rem;font-weight:700;line-height:1.3}
+.msales{text-align:right;line-height:1.35;white-space:nowrap}.msales small{font-weight:400;color:var(--dim)}
 .miner-head{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;margin:1rem 0 .35rem;padding-bottom:.25rem;border-bottom:1px solid var(--line)}
 .miner-head b{font-size:1.12rem;line-height:1.3}.miner-head small{font-weight:700;color:var(--dim)}
 .bill-row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;padding:.5rem 0}.bill-btns{display:flex;gap:.35rem;flex-wrap:wrap;margin-left:auto}
@@ -316,15 +317,25 @@ function look(){const r=document.documentElement;if(opt.theme)r.dataset.theme=op
 function toast(t){const d=$('#toast');d.textContent=t;d.hidden=false;clearTimeout(d.t);d.t=setTimeout(()=>d.hidden=true,2500)}
 function beep(){try{ctx??=new AudioContext();const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=700;g.gain.value=.05;o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.03)}catch{}}
 
+const outGet=()=>store.get('lsi-out',{}),
+outPut=(p,e)=>{const o=outGet();o[p]=e;store.set('lsi-out',o)},
+outClear=(p,e)=>{const o=outGet();if(o[p]&&JSON.stringify(o[p])===JSON.stringify(e)){delete o[p];store.set('lsi-out',o)}};
+function pushOut(p,e){
+  if(!db)return;
+  pend[p]=(pend[p]||0)+1;
+  chain[p]=(chain[p]||Promise.resolve()).then(()=>e.data?db.doc(p).set(e.data):db.doc(p).delete()).then(()=>{cloudErr='';outClear(p,e)}).catch(e=>{cloudErr=e.code||e.message||'error';toast('Not saved: '+cloudErr)}).finally(()=>{pend[p]--;if(route()=='options')refresh()});
+}
+function flushOut(){if(!db)return;const o=outGet();Object.keys(o).forEach(p=>pushOut(p,o[p]))}
 function save(col,obj,del){
   if(!histHold)recordHist();
   const list={sessions:S,miners:M,stock:K}[col],n=list.findIndex(x=>x.id==obj.id);
   if(del){if(n>=0)list.splice(n,1)}else if(n<0)list.push(obj);
   store.set('lsi-data',{S,M,K});
-  if(!db)return;
-  const p=col+'/'+obj.id,data=JSON.parse(JSON.stringify(obj));delete data.id;
-  pend[p]=(pend[p]||0)+1;
-  chain[p]=(chain[p]||Promise.resolve()).then(()=>del?db.doc(p).delete():db.doc(p).set(data)).then(()=>{cloudErr=''}).catch(e=>{cloudErr=e.code||e.message||'error';toast('Not saved: '+cloudErr)}).finally(()=>{pend[p]--;if(route()=='options')refresh()});
+  if(!fbOn)return;
+  const p=col+'/'+obj.id,data=del?null:JSON.parse(JSON.stringify(obj));if(data)delete data.id;
+  const e={col,id:obj.id,data};
+  outPut(p,e);
+  if(db)pushOut(p,e);else if(route()=='options')refresh();
 }
 function snapData(){return JSON.stringify({S,M,K})}
 function recordHist(pre){
@@ -337,7 +348,7 @@ function applyData(d){
   const old={sessions:S,miners:M,stock:K};
   S=Array.isArray(d.S)?d.S:[];M=Array.isArray(d.M)?d.M:[];K=Array.isArray(d.K)?d.K:[];
   histHold=true;store.set('lsi-data',{S,M,K});
-  if(db){const cur={sessions:S,miners:M,stock:K};['sessions','miners','stock'].forEach(col=>{old[col].forEach(x=>{if(!cur[col].some(y=>y.id==x.id))save(col,{id:x.id},true)});cur[col].forEach(x=>save(col,x))})}
+  if(fbOn){const cur={sessions:S,miners:M,stock:K};['sessions','miners','stock'].forEach(col=>{old[col].forEach(x=>{if(!cur[col].some(y=>y.id==x.id))save(col,{id:x.id},true)});cur[col].forEach(x=>save(col,x))})}
   histHold=false;lastSnap=snapData();closeBatch();editI=null;editS=null;
   if(route()=='invoice'&&!S.find(x=>x.id==sel)){location.hash='invoices';return}
   render();updateUndo();
@@ -345,7 +356,8 @@ function applyData(d){
 function undo(){if(!undoS.length)return toast('Nothing to undo');const cur=snapData(),prev=undoS.pop();redoS.push(cur);applyData(JSON.parse(prev));updateUndo();toast('Undone')}
 function redo(){if(!redoS.length)return toast('Nothing to redo');const cur=snapData(),next=redoS.pop();undoS.push(cur);applyData(JSON.parse(next));updateUndo();toast('Redone')}
 
-const miner=id=>M.find(m=>m.id==id)||{nick:'?',name:''},
+const goneNames=store.get('lsi-gone-miners',{}),
+miner=id=>M.find(m=>m.id==id)||goneNames[id]||{nick:'?',name:''},
 find=n=>M.find(m=>low(m.nick)==low(n))||M.find(m=>m.name&&low(m.name)==low(n)),
 paid=s=>{const p=s.items.filter(i=>i.packed);return p.length?p:s.items},
 groups=a=>{const g={};a.forEach(i=>(g[i.m]??=[]).push(i));return Object.entries(g)},
@@ -382,12 +394,12 @@ invoice(){
   if(!s)return V.invoices();
   const grp={},sec=([m,items])=>`<div class="miner-head"><b>${esc(miner(m).nick)}</b><small>${peso(sum(items))}</small></div><div class="rowlist">`+items.slice().sort((x,y)=>String(x.code).localeCompare(String(y.code))).map(i=>invItemRow(i)).join('')+`</div>`;
   s.items.forEach(i=>(grp[i.m]??=[]).push(i));
-  return `<div class="inv-title"><h2>${when(s)}</h2></div>${invBadges(invStats(s))}${stats(s.items)}`+Object.entries(grp).sort((a,b)=>(miner(a[0]).nick||'').localeCompare(miner(b[0]).nick||'')||a[0].localeCompare(b[0])).map(sec).join('')+`<div class="row inv-actions"><button class="go" data-act="audit">${ic('audit')} Audit</button><button class="btn-soft" data-act="reopen">${ic('edit')} Edit</button><button class="btn-danger" data-act="drop">${ic('trash')} Delete</button></div>`;
+  return `<div class="inv-title"><h2>${when(s)}</h2></div>${invBadges(invStats(s))}${stats(s.items)}`+Object.entries(grp).sort((a,b)=>(miner(a[0]).nick||'').localeCompare(miner(b[0]).nick||'')||a[0].localeCompare(b[0])).map(sec).join('')+`<div class="row inv-actions"><button class="go" data-act="audit">${ic('audit')} Audit</button><button class="btn-soft" data-act="reopen">${ic('play')} Resume</button><button class="btn-danger" data-act="drop">${ic('trash')} Delete</button></div>`;
 },
 miners(){
-  const t={};S.forEach(s=>paid(s).forEach(i=>t[i.m]=(t[i.m]||0)+i.price));
-  const card=(m,head,end)=>`<details data-k="${m.id||'new'}" data-q="${esc(low((m.nick||'')+' '+(m.name||'')))}" ${opened.has(m.id||'new')?'open':''}><summary><span class="grow">${head}</span><span>${end}</span></summary><div class="stack"><input name="nick" placeholder="Nickname" value="${esc(m.nick)}"><input name="name" placeholder="Full name" value="${esc(m.name)}"><input name="phone" type="tel" placeholder="Phone number" value="${esc(m.phone)}"><button class="go" data-act="msave" data-id="${m.id||''}">${ic('check')} Save</button>${m.id&&!S.some(s=>s.items.some(i=>i.m==m.id))?`<button class='wide btn-danger' data-act='mdel' data-id='${m.id}'>${ic('trash')} Delete</button>`:''}</div></details>`;
-  return '<div class="sec">Find or add a miner</div><div class="searchbar">'+ic('search')+'<input id="find" placeholder="Search miner" aria-label="Search miner"></div>'+card({},'Add miner','')+'<div class="sec">Miners by sales</div>'+[...M].sort((a,b)=>(t[b.id]||0)-(t[a.id]||0)).map((m,n)=>card(m,`${n+1}. ${esc(m.nick)}<br><small>${esc(m.name)}</small>`,peso(t[m.id]))).join('');
+  const t={},d={};S.forEach(s=>paid(s).forEach(i=>{t[i.m]=(t[i.m]||0)+i.price;if(auditState(i)==='delivered')d[i.m]=(d[i.m]||0)+i.price}));
+  const card=(m,head,end)=>`<details data-k="${m.id||'new'}" data-q="${esc(low((m.nick||'')+' '+(m.name||'')))}" ${opened.has(m.id||'new')?'open':''}><summary><span class="grow">${head}</span><span>${end}</span></summary><div class="stack"><input name="nick" placeholder="Nickname" value="${esc(m.nick)}"><input name="name" placeholder="Full name" value="${esc(m.name)}"><input name="phone" type="tel" placeholder="Phone number" value="${esc(m.phone)}"><button class="go" data-act="msave" data-id="${m.id||''}">${ic('check')} Save</button>${m.id?`<button class='wide btn-danger' data-act='mdel' data-id='${m.id}'>${ic('trash')} Delete</button>`:''}</div></details>`;
+  return '<div class="sec">Find or add a miner</div><div class="searchbar">'+ic('search')+'<input id="find" placeholder="Search miner" aria-label="Search miner"></div>'+card({},'Add miner','')+'<div class="sec">Miners by sales</div>'+[...M].sort((a,b)=>(t[b.id]||0)-(t[a.id]||0)).map((m,n)=>card(m,`${n+1}. ${esc(m.nick)}<br><small>${esc(m.name)}</small>`,`<span class="msales"><b>${peso(d[m.id]||0)}</b> <small>delivered</small><br><small><b>${peso(t[m.id]||0)}</b> total</small></span>`)).join('');
 },
 stock(){return `<div class="soon"><div class="soon-ic">${ic('pack')}</div><span class="soon-pill">${ic('spark')} Coming soon</span><h2>Stock is on the way</h2><p>Box costing and stock tracking will be available here soon. Your saved boxes are safe.</p><button class="go wide" data-act="home">${ic('home')} Back to Home</button></div>`},
 options(){
@@ -594,13 +606,13 @@ async function restore(f){try{const d=JSON.parse(await f.text());if(!Array.isArr
   recordHist(true);
   const mix=(a,b=[])=>[...new Map([...a,...b].map(x=>[x.id,x])).values()];
   S=mix(S,d.S);M=mix(M,d.M);K=mix(K,d.K);store.set('lsi-data',{S,M,K});
-  if(db){(d.M||[]).forEach(m=>save('miners',m));(d.S||[]).forEach(s=>save('sessions',s));(d.K||[]).forEach(k=>save('stock',k))}
+  if(fbOn){(d.M||[]).forEach(m=>save('miners',m));(d.S||[]).forEach(s=>save('sessions',s));(d.K||[]).forEach(k=>save('stock',k))}else store.set('lsi-data',{S,M,K});
   toast('Backup restored')}catch{toast('Not a backup file')}}
 function loadSample(){
   const d=JSON.parse(JSON.stringify(SAMPLE)),old={sessions:S.map(x=>x.id),miners:M.map(x=>x.id),stock:K.map(x=>x.id)};
   recordHist(true);
   S=d.S;M=d.M;K=d.K;
-  if(db){
+  if(fbOn){
     old.sessions.forEach(id=>{if(!S.some(x=>x.id==id))save('sessions',{id},true)});
     old.miners.forEach(id=>{if(!M.some(x=>x.id==id))save('miners',{id},true)});
     old.stock.forEach(id=>{if(!K.some(x=>x.id==id))save('stock',{id},true)});
@@ -657,7 +669,7 @@ document.addEventListener('click',e=>{
   if(act=='add')addItem();
   if(act=='bill')openBill(id);
   if(act=='billcopy')copyBill(id);
-  if(act=='mdel'&&sure(el)){save('miners',M.find(x=>x.id==id),true);render()}
+  if(act=='mdel'&&sure(el)){const m=M.find(x=>x.id==id);if(m){if(S.some(s=>s.items.some(i=>i.m==m.id))){goneNames[m.id]={nick:m.nick,name:m.name||''};store.set('lsi-gone-miners',goneNames)}save('miners',m,true);toast('Miner deleted')}render()}
   if(act=='kadd')addBox();
   if(act=='kdel'&&sure(el)){save('stock',K.find(x=>x.id==id),true);render()}
   if(act=='pick'){$('#who').value=miner(id).nick;$('#ac').innerHTML=''}
@@ -735,7 +747,7 @@ function makeDb(fdb,fs){
 function syncTag(){
   if(!db)return 'On this phone only';
   if(cloudErr)return 'Not saved: '+cloudErr;
-  const n=Object.values(pend).reduce((a,b)=>a+(+b||0),0);
+  const n=Object.keys(outGet()).length;
   if(!navigator.onLine)return n?'Offline · saving '+n+' change'+(n==1?'':'s')+' when online':'Offline · changes will sync later';
   return n?'Saving '+n+' change'+(n==1?'':'s')+'…':'Synced';
 }
@@ -813,15 +825,17 @@ function startCloud(){
   stopCloud();
   gateMsg='';cloudErr='';
   db=makeDb(cloud.fdb,cloud.fsMod);
+  flushOut();
   localKeep=store.get('lsi-data',null);
   migrateDone=false;
   serverGot={sessions:false,miners:false,stock:false};
   const got={};
   cloud.timer=setTimeout(()=>{if(cloud&&!ready){gateMsg='Can’t reach your data yet. Check your internet.';paintGate()}},12000);
   cloud.unsubs=['sessions','miners','stock'].map(col=>db.collection(col).onSnapshot(q=>{
-    const old={sessions:S,miners:M,stock:K}[col];
-    const list=q.docs.map(d=>pend[col+'/'+d.id]?old.find(x=>x.id==d.id):{...JSON.parse(JSON.stringify(d.data())),id:d.id}).filter(Boolean);
-    old.forEach(x=>{if(pend[col+'/'+x.id]&&!list.some(y=>y.id==x.id))list.push(x)});
+    const o=outGet(),map={};
+    q.docs.forEach(d=>{map[d.id]={...JSON.parse(JSON.stringify(d.data())),id:d.id}});
+    Object.keys(o).forEach(p=>{const e=o[p];if(e.col!==col)return;if(e.data)map[e.id]={...JSON.parse(JSON.stringify(e.data)),id:e.id};else delete map[e.id]});
+    const list=Object.values(map);
     if(col=='sessions')S=list;else if(col=='miners')M=list;else K=list;
     store.set('lsi-data',{S,M,K});lastSnap=snapData();
     got[col]=true;
@@ -839,13 +853,16 @@ function startCloud(){
     paintGate();
   }));
 }
+let bootListeners=false;
 async function boot(){
   $('#backBtn').innerHTML=ic('back');$('#undoBtn').innerHTML=ic('undo');$('#redoBtn').innerHTML=ic('redo');
+  if(!bootListeners){bootListeners=true;
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
   addEventListener('appinstalled',()=>{installEvt=null;toast('App added to Home screen');if(ready)render()});
-  look();
-  addEventListener('online',()=>{if(route()=='options')refresh()});
+  addEventListener('online',()=>{if(fbOn&&!cloud&&!authChecked)boot();else if(db)flushOut();if(route()=='options')refresh()});
   addEventListener('offline',()=>{if(route()=='options')refresh()});
+  }
+  look();
   if(!fbOn){db=null;({S,M,K=[]}=store.get('lsi-data',{S:[],M:[]}));lastSnap=snapData();ready=true;return render()}
   try{
     const base='https://www.gstatic.com/firebasejs/11.6.0/';
