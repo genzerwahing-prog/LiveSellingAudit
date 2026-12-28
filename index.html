@@ -356,9 +356,8 @@ function applyData(d){
 function undo(){if(!undoS.length)return toast('Nothing to undo');const cur=snapData(),prev=undoS.pop();redoS.push(cur);applyData(JSON.parse(prev));updateUndo();toast('Undone')}
 function redo(){if(!redoS.length)return toast('Nothing to redo');const cur=snapData(),next=redoS.pop();undoS.push(cur);applyData(JSON.parse(next));updateUndo();toast('Redone')}
 
-const goneNames=store.get('lsi-gone-miners',{}),
-miner=id=>M.find(m=>m.id==id)||goneNames[id]||{nick:'?',name:''},
-find=n=>M.find(m=>low(m.nick)==low(n))||M.find(m=>m.name&&low(m.name)==low(n)),
+const miner=id=>M.find(m=>m.id==id)||{nick:'?',name:''},
+find=n=>M.find(m=>!m.del&&low(m.nick)==low(n))||M.find(m=>!m.del&&m.name&&low(m.name)==low(n)),
 paid=s=>{const p=s.items.filter(i=>i.packed);return p.length?p:s.items},
 groups=a=>{const g={};a.forEach(i=>(g[i.m]??=[]).push(i));return Object.entries(g)},
 ranked=s=>groups(s.items).sort((a,b)=>sum(b[1])-sum(a[1])),
@@ -399,7 +398,7 @@ invoice(){
 miners(){
   const t={},d={};S.forEach(s=>paid(s).forEach(i=>{t[i.m]=(t[i.m]||0)+i.price;if(auditState(i)==='delivered')d[i.m]=(d[i.m]||0)+i.price}));
   const card=(m,head,end)=>`<details data-k="${m.id||'new'}" data-q="${esc(low((m.nick||'')+' '+(m.name||'')))}" ${opened.has(m.id||'new')?'open':''}><summary><span class="grow">${head}</span><span>${end}</span></summary><div class="stack"><input name="nick" placeholder="Nickname" value="${esc(m.nick)}"><input name="name" placeholder="Full name" value="${esc(m.name)}"><input name="phone" type="tel" placeholder="Phone number" value="${esc(m.phone)}"><button class="go" data-act="msave" data-id="${m.id||''}">${ic('check')} Save</button>${m.id?`<button class='wide btn-danger' data-act='mdel' data-id='${m.id}'>${ic('trash')} Delete</button>`:''}</div></details>`;
-  return '<div class="sec">Find or add a miner</div><div class="searchbar">'+ic('search')+'<input id="find" placeholder="Search miner" aria-label="Search miner"></div>'+card({},'Add miner','')+'<div class="sec">Miners by sales</div>'+[...M].sort((a,b)=>(t[b.id]||0)-(t[a.id]||0)).map((m,n)=>card(m,`${n+1}. ${esc(m.nick)}<br><small>${esc(m.name)}</small>`,`<span class="msales"><b>${peso(d[m.id]||0)}</b> <small>delivered</small><br><small><b>${peso(t[m.id]||0)}</b> total</small></span>`)).join('');
+  return '<div class="sec">Find or add a miner</div><div class="searchbar">'+ic('search')+'<input id="find" placeholder="Search miner" aria-label="Search miner"></div>'+card({},'Add miner','')+'<div class="sec">Miners by sales</div>'+[...M].filter(m=>!m.del).sort((a,b)=>(t[b.id]||0)-(t[a.id]||0)).map((m,n)=>card(m,`${n+1}. ${esc(m.nick)}<br><small>${esc(m.name)}</small>`,`<span class="msales"><b>${peso(d[m.id]||0)}</b> <small>delivered</small><br><small><b>${peso(t[m.id]||0)}</b> total</small></span>`)).join('');
 },
 stock(){return `<div class="soon"><div class="soon-ic">${ic('pack')}</div><span class="soon-pill">${ic('spark')} Coming soon</span><h2>Stock is on the way</h2><p>Box costing and stock tracking will be available here soon. Your saved boxes are safe.</p><button class="go wide" data-act="home">${ic('home')} Back to Home</button></div>`},
 options(){
@@ -449,7 +448,7 @@ function refresh(){
   if(!(a&&a.matches('main input,main select,main textarea')))render();
 }
 function suggest(){
-  const v=low($('#who').value),hits=v?M.filter(m=>low(m.nick+' '+m.name).includes(v)).slice(0,6):[];
+  const v=low($('#who').value),hits=v?M.filter(m=>!m.del&&low(m.nick+' '+m.name).includes(v)).slice(0,6):[];
   $('#ac').innerHTML=hits.map((m,n)=>`<button class="card ${n==ac?'on':''}" data-act="pick" data-id="${m.id}">${esc(m.nick)}<br><small>${esc(m.name)}</small></button>`).join('')+(v&&!find(v)?'<small>New miner, add details later</small>':'');
 }
 function addItem(){
@@ -669,7 +668,7 @@ document.addEventListener('click',e=>{
   if(act=='add')addItem();
   if(act=='bill')openBill(id);
   if(act=='billcopy')copyBill(id);
-  if(act=='mdel'&&sure(el)){const m=M.find(x=>x.id==id);if(m){if(S.some(s=>s.items.some(i=>i.m==m.id))){goneNames[m.id]={nick:m.nick,name:m.name||''};store.set('lsi-gone-miners',goneNames)}save('miners',m,true);toast('Miner deleted')}render()}
+  if(act=='mdel'&&sure(el)){const m=M.find(x=>x.id==id);if(m){if(S.some(s=>s.items.some(i=>i.m==m.id))){m.del=true;save('miners',m)}else save('miners',m,true);toast('Miner deleted')}render()}
   if(act=='kadd')addBox();
   if(act=='kdel'&&sure(el)){save('stock',K.find(x=>x.id==id),true);render()}
   if(act=='pick'){$('#who').value=miner(id).nick;$('#ac').innerHTML=''}
@@ -686,7 +685,7 @@ document.addEventListener('click',e=>{
   if(act=='msave'){
     const box=el.closest('details'),val=n=>box.querySelector(`[name=${n}]`).value.trim(),nick=val('nick');
     if(!nick)return toast('Enter a nickname');
-    if(M.some(m=>m.id!=id&&low(m.nick)==low(nick)))return toast('That nickname is taken');
+    if(M.some(m=>!m.del&&m.id!=id&&low(m.nick)==low(nick)))return toast('That nickname is taken');
     const m=M.find(x=>x.id==id)||{id:uid()};
     Object.assign(m,{nick,name:val('name'),phone:val('phone')});save('miners',m);opened.delete(id||'new');render();toast('Saved');
   }
